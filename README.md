@@ -8,6 +8,7 @@ URL shortener service, exercise project for EBVN06. Built with Go, Echo v5, Redi
 | --- | --- |
 | `cmd/api` | Entry point. Loads config, connects Redis, starts the server. |
 | `pkg/redis` | Redis client built from env (viper), plus `InitMockRedis` for tests. |
+| `pkg/logger` | zerolog logger built from `LOG_LEVEL` and `LOG_FORMAT`. |
 | `pkg/random` | Random string generator (crypto/rand), shared by gen-pass passwords and short link codes. |
 | `internal/config` | Environment based config (viper). |
 | `internal/api` | Echo setup and route registration. |
@@ -28,6 +29,8 @@ URL shortener service, exercise project for EBVN06. Built with Go, Echo v5, Redi
 | `REDIS_ADDR` | `localhost:6379` | Redis address. |
 | `REDIS_PASSWORD` | empty | Redis password. |
 | `REDIS_DB` | `0` | Redis database number. |
+| `LOG_LEVEL` | `info` | Lowest level that is logged: `debug`, `info`, `warn`, `error`. |
+| `LOG_FORMAT` | `json` | `json` writes one JSON object per line. `console` writes readable text for local runs. |
 
 The Redis variables are read by `pkg/redis`. `redis.NewClient("CACHE")` reads `CACHE_REDIS_ADDR` and so on first, and falls back to the plain names.
 
@@ -64,11 +67,15 @@ The `Dockerfile` is multi-stage: a `golang` stage builds a static binary, and th
 
 ## Logging
 
-Every handler that answers 5xx first logs the real error with zerolog, as one JSON line on stderr. The message names the failed step, and the line adds the input that matters (`url` for shorten, `code` for redirect). The client only gets `{"error": "Internal Server Error"}`.
+`pkg/logger` builds the zerolog logger from `LOG_LEVEL` and `LOG_FORMAT`, and every line carries `service_name` and `instance_id`. Logs go to stderr.
+
+Every handler that answers 5xx first logs the real error. The message names the failed step, and the line adds the input that matters (`url` for shorten, `code` for redirect). The client only gets `{"error": "Internal Server Error"}`.
 
 ```json
-{"level":"error","error":"dial tcp 127.0.0.1:6379: connect: connection refused","url":"https://example.com","time":"2026-11-25T04:27:13Z","message":"create shorten link failed"}
+{"level":"error","service_name":"golink","instance_id":"local-1","error":"dial tcp 127.0.0.1:6399: connect: connection refused","time":"2026-11-25T17:54:25-04:00","message":"health check failed"}
 ```
+
+Run with `LOG_FORMAT=console` locally for readable, colored lines.
 
 ## API
 
