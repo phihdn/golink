@@ -8,6 +8,7 @@ URL shortener service, exercise project for EBVN06. Built with Go, Echo v5, Redi
 | --- | --- |
 | `cmd/api` | Entry point. Loads config, connects Redis, starts the server. |
 | `pkg/redis` | Redis client built from env (viper), plus `InitMockRedis` for tests. |
+| `pkg/random` | Random string generator (crypto/rand), shared by gen-pass passwords and short link codes. |
 | `internal/config` | Environment based config (viper). |
 | `internal/api` | Echo setup and route registration. |
 | `internal/handler` | HTTP handlers. |

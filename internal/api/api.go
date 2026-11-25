@@ -12,6 +12,7 @@ import (
 	"github.com/phihdn/golink/internal/handler"
 	"github.com/phihdn/golink/internal/repository"
 	"github.com/phihdn/golink/internal/service"
+	"github.com/phihdn/golink/pkg/random"
 	"github.com/phihdn/golink/pkg/validator"
 )
 
@@ -48,11 +49,11 @@ func (e *engine) initRoutes() {
 	healthSvc := service.NewHealth(e.cfg.ServiceName, e.cfg.InstanceID, healthCheckRepo)
 	healthHandler := handler.NewHealth(healthSvc)
 
-	genPassSvc := service.NewGenPass()
-	genPassHandler := handler.NewGenPass(genPassSvc)
+	randomGen := random.New()
+	genPassHandler := handler.NewGenPass(randomGen)
 
 	urlStorageRepo := repository.NewURLStorage(e.redisClient)
-	shortenURLSvc := service.NewShortenUrl(urlStorageRepo, genPassSvc)
+	shortenURLSvc := service.NewShortenUrl(urlStorageRepo, randomGen)
 	shortenHandler := handler.NewShortenLink(shortenURLSvc)
 
 	// health-check

@@ -9,7 +9,7 @@ import (
 	"github.com/labstack/echo/v5"
 	"github.com/stretchr/testify/assert"
 
-	"github.com/phihdn/golink/internal/service/mocks"
+	"github.com/phihdn/golink/pkg/random/mocks"
 )
 
 func TestGenPass_GeneratePassword(t *testing.T) {
@@ -42,15 +42,15 @@ func TestGenPass_GeneratePassword(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			svc := mocks.NewGenPass(t)
-			svc.EXPECT().GeneratePassword(passwordLength).Return(tc.password, tc.serviceErr)
+			gen := mocks.NewGenerator(t)
+			gen.EXPECT().String(passwordLength).Return(tc.password, tc.serviceErr)
 
 			ctx, logs := newLoggedContext(t)
 			req := httptest.NewRequest(http.MethodGet, "/v1/gen-pass", nil).WithContext(ctx)
 			rec := httptest.NewRecorder()
 			c := echo.New().NewContext(req, rec)
 
-			err := NewGenPass(svc).GeneratePassword(c)
+			err := NewGenPass(gen).GeneratePassword(c)
 
 			assert.Equal(t, tc.expectedErr, err)
 			if tc.expectedErr == nil {
