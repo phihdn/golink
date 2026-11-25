@@ -55,9 +55,18 @@ func (e *engine) initRoutes() {
 	shortenURLSvc := service.NewShortenUrl(urlStorageRepo, genPassSvc)
 	shortenHandler := handler.NewShortenLink(shortenURLSvc)
 
+	// health-check
 	e.app.GET("/health-check", healthHandler.Check)
+
+	// swagger
 	e.app.GET("/swagger/*", echoSwagger.EchoWrapHandler())
-	e.app.GET("/v1/gen-pass", genPassHandler.GeneratePassword)
-	e.app.POST("/v1/links/shorten", shortenHandler.CreateShortenLink)
-	e.app.GET("/v1/links/redirect/:code", shortenHandler.Redirect)
+
+	v1Routes := e.app.Group("/v1")
+	{
+		v1Routes.GET("/gen-pass", genPassHandler.GeneratePassword)
+
+		// link-related
+		v1Routes.POST("/links/shorten", shortenHandler.CreateShortenLink)
+		v1Routes.GET("/links/redirect/:code", shortenHandler.Redirect)
+	}
 }
