@@ -4,6 +4,7 @@ SWAG               ?= $(GOBIN)/swag
 COVERAGE_EXCLUDE   ?= mocks|main.go|test|docs/docs.go
 COVERAGE_THRESHOLD ?= 80
 IMAGE              ?= golink:local
+PLATFORM           ?= linux/amd64
 DOCKER_PORT        ?= 8080
 # Same formatters, order and versions as the editor (conform.nvim): gofumpt, golines, goimports-reviser.
 GOFUMPT            ?= go run mvdan.cc/gofumpt@v0.12.0
@@ -12,7 +13,7 @@ GOIMPORTS_REVISER  ?= go run github.com/incu6us/goimports-reviser/v3@v3.13.2
 # Hand-written Go files. Generated code (swag docs, mockery mocks) is left as its generator wrote it.
 GO_FILES            = $(shell find . -name '*.go' -not -path './docs/*' -not -path '*/mocks/*')
 
-.PHONY: tools hooks fmt mock swag test test-unit test-integration run redis-up redis-down docker-build docker-run docker-up docker-down
+.PHONY: tools hooks fmt mock swag test test-unit test-integration run redis-up redis-down docker-build docker-push docker-run docker-up docker-down
 
 tools:
 	go install github.com/vektra/mockery/v3@v3.9.0
@@ -64,6 +65,14 @@ redis-down:
 # Builds the multi-stage Dockerfile into IMAGE.
 docker-build:
 	docker build -t $(IMAGE) .
+
+# Builds IMAGE for PLATFORM (the VM's architecture) and pushes it to Docker Hub.
+# Needs `docker login` first and IMAGE as <dockerhub-user>/<repo>[:tag].
+docker-push:
+	@case "$(IMAGE)" in */*) ;; *) \
+		echo "IMAGE must be <dockerhub-user>/<repo>[:tag], e.g. make docker-push IMAGE=me/golink:v0.0.1"; exit 1;; \
+	esac
+	docker buildx build --platform $(PLATFORM) -t $(IMAGE) --push .
 
 # Runs IMAGE on DOCKER_PORT against the Redis from redis-up on the host.
 docker-run: docker-build redis-up

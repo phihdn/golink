@@ -49,6 +49,8 @@ make run        # start the API on :8080
 
 Run the API and Redis together in Docker with `make docker-up`, and stop them with `make docker-down`. To run only the API image, use `make docker-run`: it builds the image and starts it against the Redis from `make redis-up` (`DOCKER_PORT=8081 make docker-run` picks another host port).
 
+To publish the image for the VM, log in once with `docker login`, then run `make docker-push IMAGE=<dockerhub-user>/golink:v0.0.1`. It builds for `linux/amd64`, the usual VM architecture, even from an Apple Silicon Mac. Use `PLATFORM=linux/arm64` for an ARM VM.
+
 The `Dockerfile` is multi-stage: a `golang` stage builds a static binary, and the final `alpine` image only contains that binary.
 
 ## Make targets
@@ -66,6 +68,7 @@ The `Dockerfile` is multi-stage: a `golang` stage builds a static binary, and th
 | `run` | Start the API locally. |
 | `redis-up` / `redis-down` | Start or stop Redis in Docker. |
 | `docker-build` | Build the API image as `IMAGE` (default `golink:local`). |
+| `docker-push` | Build `IMAGE` for `PLATFORM` (default `linux/amd64`) and push it to Docker Hub. `IMAGE` must be `<dockerhub-user>/<repo>[:tag]`. Run `docker login` first. |
 | `docker-run` | Build the image, start Redis, then run the API container on `DOCKER_PORT` (default 8080). |
 | `docker-up` / `docker-down` | Start or stop the API and Redis in Docker. |
 
