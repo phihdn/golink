@@ -29,10 +29,14 @@ URL shortener service, exercise project for EBVN06. Built with Go, Echo v5, Redi
 | `REDIS_ADDR` | `localhost:6379` | Redis address. |
 | `REDIS_PASSWORD` | empty | Redis password. |
 | `REDIS_DB` | `0` | Redis database number. |
+| `APP_HOSTNAME` | empty | Public host clients use, e.g. `ebvn.top`. Swagger sends its requests there. Empty means the host that served the docs page. |
+| `APP_BASE_PATH` | `/` | Public path prefix a reverse proxy adds, e.g. `/golink`. Swagger prepends it to every route. |
 | `LOG_LEVEL` | `info` | Lowest level that is logged: `debug`, `info`, `warn`, `error`. |
 | `LOG_FORMAT` | `json` | `json` writes one JSON object per line. `console` writes readable text for local runs. |
 
 The Redis variables are read by `pkg/redis`. `redis.NewClient("CACHE")` reads `CACHE_REDIS_ADDR` and so on first, and falls back to the plain names.
+
+`APP_HOSTNAME` and `APP_BASE_PATH` only change what Swagger shows. The app still serves its routes at the root (`/v1/...`, `/swagger/...`), so a proxy that publishes the app under a prefix must strip it. With nginx, `location /golink/ { proxy_pass http://app:8080/; }` forwards `/golink/v1/gen-pass` to `/v1/gen-pass`. Opening `/golink/swagger/index.html` on the app itself, without the proxy, answers 404.
 
 ## Getting started
 

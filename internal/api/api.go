@@ -7,7 +7,7 @@ import (
 	"github.com/redis/go-redis/v9"
 	echoSwagger "github.com/swaggo/echo-swagger/v2"
 
-	_ "github.com/phihdn/golink/docs" // registers the generated Swagger spec
+	"github.com/phihdn/golink/docs"
 	"github.com/phihdn/golink/internal/config"
 	"github.com/phihdn/golink/internal/handler"
 	"github.com/phihdn/golink/internal/repository"
@@ -59,7 +59,9 @@ func (e *engine) initRoutes() {
 	// health-check
 	e.app.GET("/health-check", healthHandler.Check)
 
-	// swagger
+	// swagger: tell it the public host and path prefix, which differ behind a proxy
+	docs.SwaggerInfo.Host = e.cfg.Hostname
+	docs.SwaggerInfo.BasePath = e.cfg.BasePath
 	e.app.GET("/swagger/*", echoSwagger.EchoWrapHandler())
 
 	v1Routes := e.app.Group("/v1")
