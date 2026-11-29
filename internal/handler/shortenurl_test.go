@@ -3,6 +3,7 @@ package handler
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -23,6 +24,8 @@ func TestShortenLink_CreateShortenLink(t *testing.T) {
 
 	const (
 		invalidInput = `{"error":"Invalid Input"}`
+		invalidURL   = `{"error":"Invalid Input","details":["url is invalid (url)"]}`
+		invalidExp   = `{"error":"Invalid Input","details":["exp is invalid (%s)"]}`
 		successBody  = `{"code":"abc1234","message":"Shorten URL generated successfully!"}`
 	)
 
@@ -66,31 +69,37 @@ func TestShortenLink_CreateShortenLink(t *testing.T) {
 			name:         "missing url",
 			body:         `{"exp":10}`,
 			expectedCode: http.StatusBadRequest,
-			expectedBody: invalidInput,
+			expectedBody: `{"error":"Invalid Input","details":["url is invalid (required)"]}`,
 		},
 		{
 			name:         "relative url",
 			body:         `{"url":"/just/a/path"}`,
 			expectedCode: http.StatusBadRequest,
-			expectedBody: invalidInput,
+			expectedBody: invalidURL,
 		},
 		{
 			name:         "missing host",
 			body:         `{"url":"https://"}`,
 			expectedCode: http.StatusBadRequest,
-			expectedBody: invalidInput,
+			expectedBody: invalidURL,
 		},
 		{
 			name:         "negative exp",
 			body:         `{"exp":-1,"url":"https://example.com"}`,
 			expectedCode: http.StatusBadRequest,
-			expectedBody: invalidInput,
+			expectedBody: fmt.Sprintf(invalidExp, "gte"),
 		},
 		{
 			name:         "exp too large",
 			body:         `{"exp":604801,"url":"https://example.com"}`,
 			expectedCode: http.StatusBadRequest,
-			expectedBody: invalidInput,
+			expectedBody: fmt.Sprintf(invalidExp, "lte"),
+		},
+		{
+			name:         "every field invalid",
+			body:         `{"exp":-1,"url":"nope"}`,
+			expectedCode: http.StatusBadRequest,
+			expectedBody: `{"error":"Invalid Input","details":["exp is invalid (gte)","url is invalid (url)"]}`,
 		},
 		{
 			name: "service error",

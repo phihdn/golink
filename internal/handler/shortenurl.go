@@ -10,6 +10,7 @@ import (
 
 	"github.com/phihdn/golink/internal/model"
 	"github.com/phihdn/golink/internal/service"
+	"github.com/phihdn/golink/pkg/validator"
 )
 
 const shortenSuccessMessage = "Shorten URL generated successfully!"
@@ -57,7 +58,10 @@ func (h *shortenLink) CreateShortenLink(c *echo.Context) error {
 		return c.JSON(http.StatusBadRequest, model.HTTPError{Error: "Invalid Input"})
 	}
 	if err := c.Validate(input); err != nil {
-		return c.JSON(http.StatusBadRequest, model.HTTPError{Error: "Invalid Input"})
+		return c.JSON(http.StatusBadRequest, model.HTTPError{
+			Error:   "Invalid Input",
+			Details: validator.FieldErrors(err),
+		})
 	}
 
 	// goi svc
