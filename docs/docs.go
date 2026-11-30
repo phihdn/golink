@@ -195,6 +195,15 @@ const docTemplate = `{
         "model.BadRequestError": {
             "type": "object",
             "properties": {
+                "details": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "url is invalid (required)"
+                    ]
+                },
                 "error": {
                     "type": "string",
                     "example": "Invalid Input"

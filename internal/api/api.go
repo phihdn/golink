@@ -7,11 +7,12 @@ import (
 	"github.com/redis/go-redis/v9"
 	echoSwagger "github.com/swaggo/echo-swagger/v2"
 
-	_ "github.com/phihdn/golink/docs" // registers the generated Swagger spec
+	"github.com/phihdn/golink/docs"
 	"github.com/phihdn/golink/internal/config"
 	"github.com/phihdn/golink/internal/handler"
 	"github.com/phihdn/golink/internal/repository"
 	"github.com/phihdn/golink/internal/service"
+	"github.com/phihdn/golink/pkg/random"
 	"github.com/phihdn/golink/pkg/validator"
 )
 
@@ -48,16 +49,27 @@ func (e *engine) initRoutes() {
 	healthSvc := service.NewHealth(e.cfg.ServiceName, e.cfg.InstanceID, healthCheckRepo)
 	healthHandler := handler.NewHealth(healthSvc)
 
-	genPassSvc := service.NewGenPass()
-	genPassHandler := handler.NewGenPass(genPassSvc)
+	randomGen := random.New()
+	genPassHandler := handler.NewGenPass(randomGen)
 
 	urlStorageRepo := repository.NewURLStorage(e.redisClient)
-	shortenURLSvc := service.NewShortenUrl(urlStorageRepo, genPassSvc)
+	shortenURLSvc := service.NewShortenUrl(urlStorageRepo, randomGen)
 	shortenHandler := handler.NewShortenLink(shortenURLSvc)
 
+	// health-check
 	e.app.GET("/health-check", healthHandler.Check)
+
+	// swagger: tell it the public host and path prefix, which differ behind a proxy
+	docs.SwaggerInfo.Host = e.cfg.Hostname
+	docs.SwaggerInfo.BasePath = e.cfg.BasePath
 	e.app.GET("/swagger/*", echoSwagger.EchoWrapHandler())
-	e.app.GET("/v1/gen-pass", genPassHandler.GeneratePassword)
-	e.app.POST("/v1/links/shorten", shortenHandler.CreateShortenLink)
-	e.app.GET("/v1/links/redirect/:code", shortenHandler.Redirect)
+
+	v1Routes := e.app.Group("/v1")
+	{
+		v1Routes.GET("/gen-pass", genPassHandler.GeneratePassword)
+
+		// link-related
+		v1Routes.POST("/links/shorten", shortenHandler.CreateShortenLink)
+		v1Routes.GET("/links/redirect/:code", shortenHandler.Redirect)
+	}
 }

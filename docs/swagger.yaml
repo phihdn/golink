@@ -27,6 +27,12 @@ definitions:
     type: object
   model.BadRequestError:
     properties:
+      details:
+        example:
+        - url is invalid (required)
+        items:
+          type: string
+        type: array
       error:
         example: Invalid Input
         type: string

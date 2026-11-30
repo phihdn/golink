@@ -11,7 +11,7 @@ import (
 
 	"github.com/phihdn/golink/internal/repository"
 	repomocks "github.com/phihdn/golink/internal/repository/mocks"
-	"github.com/phihdn/golink/internal/service/mocks"
+	randommocks "github.com/phihdn/golink/pkg/random/mocks"
 )
 
 func TestShortenUrl_CreateShortenLink(t *testing.T) {
@@ -22,32 +22,32 @@ func TestShortenUrl_CreateShortenLink(t *testing.T) {
 	testCases := []struct {
 		name         string
 		exp          time.Duration
-		setup        func(ctx context.Context, gen *mocks.GenPass, storage *repomocks.URLStorage)
+		setup        func(ctx context.Context, gen *randommocks.Generator, storage *repomocks.URLStorage)
 		expectedCode string
 		expectedErr  error
 	}{
 		{
 			name: "stored on first try",
 			exp:  time.Hour,
-			setup: func(ctx context.Context, gen *mocks.GenPass, storage *repomocks.URLStorage) {
-				gen.EXPECT().GeneratePassword(DefaultCodeLength).Return("abc1234", nil).Once()
+			setup: func(ctx context.Context, gen *randommocks.Generator, storage *repomocks.URLStorage) {
+				gen.EXPECT().String(DefaultCodeLength).Return("abc1234", nil).Once()
 				storage.EXPECT().StoreURL(ctx, "abc1234", url, time.Hour).Return(nil).Once()
 			},
 			expectedCode: "abc1234",
 		},
 		{
 			name: "stored without expiration",
-			setup: func(ctx context.Context, gen *mocks.GenPass, storage *repomocks.URLStorage) {
-				gen.EXPECT().GeneratePassword(DefaultCodeLength).Return("abc1234", nil).Once()
+			setup: func(ctx context.Context, gen *randommocks.Generator, storage *repomocks.URLStorage) {
+				gen.EXPECT().String(DefaultCodeLength).Return("abc1234", nil).Once()
 				storage.EXPECT().StoreURL(ctx, "abc1234", url, time.Duration(0)).Return(nil).Once()
 			},
 			expectedCode: "abc1234",
 		},
 		{
 			name: "retries when code already exists",
-			setup: func(ctx context.Context, gen *mocks.GenPass, storage *repomocks.URLStorage) {
-				gen.EXPECT().GeneratePassword(DefaultCodeLength).Return("taken00", nil).Once()
-				gen.EXPECT().GeneratePassword(DefaultCodeLength).Return("free000", nil).Once()
+			setup: func(ctx context.Context, gen *randommocks.Generator, storage *repomocks.URLStorage) {
+				gen.EXPECT().String(DefaultCodeLength).Return("taken00", nil).Once()
+				gen.EXPECT().String(DefaultCodeLength).Return("free000", nil).Once()
 				storage.EXPECT().
 					StoreURL(ctx, "taken00", url, time.Duration(0)).
 					Return(repository.ErrKeyExisted).
@@ -58,9 +58,9 @@ func TestShortenUrl_CreateShortenLink(t *testing.T) {
 		},
 		{
 			name: "retries when storage wraps the existed error",
-			setup: func(ctx context.Context, gen *mocks.GenPass, storage *repomocks.URLStorage) {
-				gen.EXPECT().GeneratePassword(DefaultCodeLength).Return("taken00", nil).Once()
-				gen.EXPECT().GeneratePassword(DefaultCodeLength).Return("free000", nil).Once()
+			setup: func(ctx context.Context, gen *randommocks.Generator, storage *repomocks.URLStorage) {
+				gen.EXPECT().String(DefaultCodeLength).Return("taken00", nil).Once()
+				gen.EXPECT().String(DefaultCodeLength).Return("free000", nil).Once()
 				storage.EXPECT().
 					StoreURL(ctx, "taken00", url, time.Duration(0)).
 					Return(fmt.Errorf("store: %w", repository.ErrKeyExisted)).
@@ -71,9 +71,9 @@ func TestShortenUrl_CreateShortenLink(t *testing.T) {
 		},
 		{
 			name: "gives up after max retries",
-			setup: func(ctx context.Context, gen *mocks.GenPass, storage *repomocks.URLStorage) {
+			setup: func(ctx context.Context, gen *randommocks.Generator, storage *repomocks.URLStorage) {
 				gen.EXPECT().
-					GeneratePassword(DefaultCodeLength).
+					String(DefaultCodeLength).
 					Return("taken00", nil).
 					Times(MaxGenerateRetries)
 				storage.EXPECT().
@@ -85,9 +85,9 @@ func TestShortenUrl_CreateShortenLink(t *testing.T) {
 		},
 		{
 			name: "code generator error",
-			setup: func(_ context.Context, gen *mocks.GenPass, _ *repomocks.URLStorage) {
+			setup: func(_ context.Context, gen *randommocks.Generator, _ *repomocks.URLStorage) {
 				gen.EXPECT().
-					GeneratePassword(DefaultCodeLength).
+					String(DefaultCodeLength).
 					Return("", errors.New("rand failure")).
 					Once()
 			},
@@ -95,8 +95,8 @@ func TestShortenUrl_CreateShortenLink(t *testing.T) {
 		},
 		{
 			name: "storage error",
-			setup: func(ctx context.Context, gen *mocks.GenPass, storage *repomocks.URLStorage) {
-				gen.EXPECT().GeneratePassword(DefaultCodeLength).Return("abc1234", nil).Once()
+			setup: func(ctx context.Context, gen *randommocks.Generator, storage *repomocks.URLStorage) {
+				gen.EXPECT().String(DefaultCodeLength).Return("abc1234", nil).Once()
 				storage.EXPECT().
 					StoreURL(ctx, "abc1234", url, time.Duration(0)).
 					Return(errors.New("redis down")).
@@ -110,7 +110,7 @@ func TestShortenUrl_CreateShortenLink(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			gen := mocks.NewGenPass(t)
+			gen := randommocks.NewGenerator(t)
 			storage := repomocks.NewURLStorage(t)
 			ctx := t.Context()
 			tc.setup(ctx, gen, storage)
@@ -152,7 +152,10 @@ func TestShortenUrl_GetUrlFromCode(t *testing.T) {
 			storage := repomocks.NewURLStorage(t)
 			storage.EXPECT().GetURL(ctx, "abc1234").Return(tc.storedURL, tc.storeErr).Once()
 
-			got, err := NewShortenUrl(storage, mocks.NewGenPass(t)).GetUrlFromCode(ctx, "abc1234")
+			got, err := NewShortenUrl(
+				storage,
+				randommocks.NewGenerator(t),
+			).GetUrlFromCode(ctx, "abc1234")
 
 			assert.Equal(t, tc.expectedErr, err)
 			assert.Equal(t, tc.expectedURL, got)

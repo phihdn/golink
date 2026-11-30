@@ -6,17 +6,17 @@ import (
 	"github.com/labstack/echo/v5"
 	"github.com/rs/zerolog"
 
-	"github.com/phihdn/golink/internal/service"
+	"github.com/phihdn/golink/pkg/random"
 )
 
 const passwordLength = 10
 
 type GenPass struct {
-	svc service.GenPass
+	gen random.Generator
 }
 
-func NewGenPass(svc service.GenPass) *GenPass {
-	return &GenPass{svc: svc}
+func NewGenPass(gen random.Generator) *GenPass {
+	return &GenPass{gen: gen}
 }
 
 // GeneratePassword godoc
@@ -29,7 +29,7 @@ func NewGenPass(svc service.GenPass) *GenPass {
 //	@Failure		500	{object}	model.ErrorResponse
 //	@Router			/v1/gen-pass [get]
 func (g *GenPass) GeneratePassword(c *echo.Context) error {
-	password, err := g.svc.GeneratePassword(passwordLength)
+	password, err := g.gen.String(passwordLength)
 	if err != nil {
 		zerolog.Ctx(c.Request().Context()).Error().Err(err).Msg("generate password failed")
 		return err
